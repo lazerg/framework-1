@@ -159,12 +159,25 @@ class ShowTest extends TestCase
     }
 
     #[Test]
-    public function user_allowed_to_view_private_discussion_but_not_its_private_posts_cannot_see_it()
+    public function user_allowed_to_view_private_discussion_but_not_its_private_posts_sees_it_without_them()
     {
         $this->grantViewPrivateDiscussionsToUser(3);
 
         $response = $this->send(
             $this->request('GET', '/api/discussions/5', [
+                'authenticatedAs' => 3,
+            ])
+        );
+
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $json = json_decode($response->getBody()->getContents(), true);
+
+        $this->assertEmpty(Arr::get($json, 'data.relationships.posts.data'));
+        $this->assertNotContains('3', Arr::pluck(Arr::where($json['included'] ?? [], fn ($item) => $item['type'] === 'posts'), 'id'));
+
+        $response = $this->send(
+            $this->request('GET', '/api/posts/3', [
                 'authenticatedAs' => 3,
             ])
         );
